@@ -10,6 +10,7 @@ import * as Schema from "effect/Schema";
 
 import packageJson from "../../package.json" with { type: "json" };
 import { recordedMigrations } from "../persistence/databaseMigrationHead.ts";
+import { FORK_RECORDED_NAMES } from "../persistence/ForkMigrations.ts";
 import {
   BUILD_MIGRATION_HEAD,
   checkMigrationHistory,
@@ -155,7 +156,8 @@ export function runServicePreflight(input: {
     };
   }
   if ("message" in recorded) return { status: "blocked", version, reason: recorded.message };
-  const { reason, latest = 0 } = checkMigrationHistory(recorded);
+  // Startup runs the fork's repair chain, which hands back the ids fork names hold.
+  const { reason, latest = 0 } = checkMigrationHistory(recorded, undefined, FORK_RECORDED_NAMES);
   if (reason) return { status: "blocked", version, reason };
 
   if (trial === undefined || latest >= BUILD_MIGRATION_HEAD) {
