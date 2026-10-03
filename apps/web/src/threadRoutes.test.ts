@@ -10,6 +10,7 @@ import {
   isThreadRoutePathname,
   isThreadRouteSnapshotAuthoritative,
   resolveActiveThreadRouteRef,
+  resolveThreadRouteExit,
   resolveThreadRouteRenderState,
   resolveThreadRouteTarget,
 } from "./threadRoutes";
@@ -213,5 +214,32 @@ describe("threadRoutes", () => {
         draftThreadExists: false,
       }),
     ).toBe("loading");
+  });
+
+  it("waits for the sync before leaving a thread it has never heard of", () => {
+    expect(
+      resolveThreadRouteExit({
+        renderState: "missing",
+        serverThreadDeleted: false,
+      }),
+    ).toBe("after-sync-grace");
+  });
+
+  it("leaves a deleted thread at once", () => {
+    expect(
+      resolveThreadRouteExit({
+        renderState: "missing",
+        serverThreadDeleted: true,
+      }),
+    ).toBe("immediate");
+  });
+
+  it("stays on a thread that renders", () => {
+    expect(
+      resolveThreadRouteExit({
+        renderState: "loading",
+        serverThreadDeleted: false,
+      }),
+    ).toBe("stay");
   });
 });
