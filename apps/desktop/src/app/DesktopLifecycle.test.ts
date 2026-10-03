@@ -100,6 +100,7 @@ function layerDesktopWindow(
     prepareCaptureReveal: Effect.void,
     dispatchMenuAction: () => Effect.void,
     dispatchSnapShotEvent: () => Effect.void,
+    dispatchDeepLink: () => Effect.void,
     zoomMain: () => Effect.void,
     allowThreadPopout: () => Effect.void,
     revealThreadPopout: () => Effect.void,

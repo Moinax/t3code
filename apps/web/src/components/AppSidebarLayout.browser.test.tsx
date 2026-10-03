@@ -111,6 +111,7 @@ it("disables macOS window dragging in native fullscreen and restores it on exit"
       return () => {};
     },
     onMenuAction: () => () => {},
+    onDeepLink: () => () => {},
   });
   await using screen = await render(
     <AppSidebarLayout>
