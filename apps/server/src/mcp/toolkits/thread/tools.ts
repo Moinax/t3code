@@ -360,6 +360,21 @@ const ThreadCaptainClaimTool = Tool.make("t3_thread_captain_claim", {
   .annotate(Tool.Idempotent, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.linkedCallersOnly);
 
+const SetThreadTitleTool = Tool.make("set_thread_title", {
+  ...commandTool,
+  description: "Rename this thread in T3 Code. Renames the calling thread only.",
+  parameters: Schema.Struct({
+    title: TrimmedNonEmptyString.annotate({
+      description: "The new thread title, for example DEV-123: Fix the login redirect.",
+    }),
+  }),
+})
+  .annotate(Tool.Title, "Set thread title")
+  .annotate(Tool.Readonly, false)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.Idempotent, true)
+  .annotate(Tool.OpenWorld, false);
+
 export const ThreadToolkit = Toolkit.make(
   ScheduledTaskRunTool,
   ThreadSearchTool,
@@ -373,4 +388,5 @@ export const ThreadToolkit = Toolkit.make(
   SubmitOutputTool,
   ThreadDelegationClaimsTool,
   ThreadCaptainClaimTool,
+  SetThreadTitleTool,
 );
