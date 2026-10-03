@@ -117,6 +117,7 @@ const layerDesktopWindow = (selectedAction: Deferred.Deferred<string>) =>
     activateForCapture: Effect.void,
     dispatchMenuAction: (action) => Deferred.succeed(selectedAction, action).pipe(Effect.asVoid),
     dispatchSnapShotEvent: () => Effect.void,
+    dispatchDeepLink: () => Effect.void,
     allowThreadPopout: () => Effect.void,
     revealThreadPopout: () => Effect.void,
     threadPopout: () => Effect.succeedNone,

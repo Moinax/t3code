@@ -273,6 +273,7 @@ function layerPool(
           activateForCapture: Effect.void,
           dispatchMenuAction: () => Effect.die("unexpected menu action"),
           dispatchSnapShotEvent: () => Effect.void,
+          dispatchDeepLink: () => Effect.die("unexpected deep link"),
           zoomMain: () => Effect.die("unexpected zoom"),
           allowThreadPopout: () => Effect.void,
           revealThreadPopout: () => Effect.void,
