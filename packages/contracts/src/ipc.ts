@@ -1123,6 +1123,18 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+/**
+ * A `t3code://` deep link that has already been validated by the main process.
+ *
+ * Discriminated so future link kinds (for example opening a dialog) can be added
+ * without the renderer having to re-parse raw URLs.
+ */
+export type DesktopDeepLinkTarget = {
+  readonly kind: "thread";
+  readonly environmentId: string;
+  readonly threadId: string;
+};
+
 export interface DesktopBridge {
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
@@ -1252,6 +1264,7 @@ export interface DesktopBridge {
   onMenuAction: (listener: (action: string) => void) => () => void;
   onSnapShotEvent: (listener: (event: DesktopSnapShotEvent) => void) => () => void;
   onQuitShortcut: (listener: (event: QuitShortcutHintEvent) => void) => () => void;
+  onDeepLink: (listener: (target: DesktopDeepLinkTarget) => void) => () => void;
   getWindowFullscreenState: () => boolean;
   /** Hears the main window, or only the thread pop-out `threadPopoutName`. */
   onWindowFullscreenStateChange: (
