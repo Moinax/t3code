@@ -292,6 +292,41 @@ it("bounds public command rejections and redacts internal dispatch causes", () =
   });
 });
 
+it.effect("renames the calling thread through the focused title tool", () => {
+  const dispatched: Array<unknown> = [];
+  return Effect.gen(function* () {
+    const server = yield* McpServer.McpServer;
+    const result = yield* server
+      .callTool({ name: "set_thread_title", arguments: { title: "Investigate reconnects" } })
+      .pipe(
+        Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+        Effect.provideService(McpSchema.McpServerClient, client),
+      );
+
+    expect(result.isError).not.toBe(true);
+    expect(result.structuredContent).toMatchObject({ sequence: 11 });
+    expect(dispatched).toHaveLength(1);
+    expect(dispatched[0]).toMatchObject({
+      type: "thread.metadata.update",
+      threadId,
+      title: "Investigate reconnects",
+    });
+  }).pipe(
+    Effect.provide(
+      layerThreadServer({
+        seedThreads: [McpToolAccessTestkit.liveThreadShell(threadId)],
+        wrapThreads: () => ({
+          dispatch: (command) =>
+            Effect.sync(() => {
+              dispatched.push(command);
+              return { sequence: 11, storedEvents: [] };
+            }),
+        }),
+      }),
+    ),
+  );
+});
+
 it.effect("returns an HTML render reference that Codex and Claude tool rows both carry", () =>
   Effect.gen(function* () {
     const server = yield* McpServer.McpServer;
