@@ -14,6 +14,12 @@ type Options = {
   commitReleasePosition?: boolean;
 };
 
+const sensorTrace = (reason: string) => {
+  const buffer = ((globalThis as unknown as { __dnd?: unknown[] }).__dnd ??= []);
+  buffer.push(["sensor", reason]);
+  if (buffer.length > 200) buffer.shift();
+};
+
 export class SidebarPointerSensor {
   static activators = [
     {
@@ -37,15 +43,27 @@ export class SidebarPointerSensor {
     this.document.addEventListener("pointercancel", this.pointerCancel, { capture: true });
     this.document.addEventListener("keydown", this.keydown, { capture: true });
     this.document.addEventListener("visibilitychange", this.visibilityChange);
-    this.window.addEventListener("blur", this.cancel);
-    this.window.addEventListener("pagehide", this.cancel);
-    this.window.addEventListener("resize", this.cancel);
+    this.window.addEventListener("blur", this.onBlur);
+    this.window.addEventListener("pagehide", this.onPageHide);
+    this.window.addEventListener("resize", this.onResize);
     this.document.addEventListener("dragstart", this.preventDefault);
     this.document.addEventListener("contextmenu", this.preventDefault);
     props.options.onAttach(this);
     props.onPending(props.active, { distance: props.options.distance }, this.coordinates());
   }
 
+  private onBlur = () => {
+    sensorTrace("blur");
+    this.cancel();
+  };
+  private onPageHide = () => {
+    sensorTrace("pagehide");
+    this.cancel();
+  };
+  private onResize = () => {
+    sensorTrace("resize");
+    this.cancel();
+  };
   private coordinates = () => ({ x: this.pointer.clientX, y: this.pointer.clientY });
   private preventDefault = (event: Event) => event.preventDefault();
   private clearClickSuppression = () => {
@@ -63,6 +81,7 @@ export class SidebarPointerSensor {
     const coordinates = { x: event.clientX, y: event.clientY };
     // Desktop can report release on the final move. A missed release must not apply a sweep.
     if ((event.buttons & 1) === 0) {
+      sensorTrace("buttons-zero");
       if (this.phase === "pending" || this.props.options.commitReleasePosition)
         return this.end(event);
       this.props.options.onDrop?.(coordinates);
@@ -97,6 +116,7 @@ export class SidebarPointerSensor {
 
   private end = (event: PointerEvent) => {
     if (event.pointerId !== this.pointer.pointerId) return;
+    sensorTrace("pointerup");
     if (this.phase === "dragging") {
       const point = { x: event.clientX, y: event.clientY };
       if (this.props.options.onDrop?.(point)) return this.cancel();
@@ -106,18 +126,28 @@ export class SidebarPointerSensor {
     this.finish(false);
   };
   private pointerCancel = (event: PointerEvent) => {
-    if (event.pointerId === this.pointer.pointerId) this.cancel();
+    if (event.pointerId === this.pointer.pointerId) {
+      sensorTrace("pointercancel");
+      this.cancel();
+    }
   };
   private keydown = (event: KeyboardEvent) => {
     if (event.key !== "Escape") return;
+    sensorTrace("escape");
     // A cancelled drag claims the key so page-level Escape handlers leave it alone.
     if (this.phase === "dragging") event.preventDefault();
     this.cancel();
   };
   private visibilityChange = () => {
-    if (this.document.hidden) this.cancel();
+    if (this.document.hidden) {
+      sensorTrace("hidden");
+      this.cancel();
+    }
   };
-  cancel = () => this.finish(true);
+  cancel = () => {
+    sensorTrace("cancel");
+    this.finish(true);
+  };
 
   private finish(cancelled: boolean) {
     if (this.phase === "finished") return;
@@ -128,9 +158,9 @@ export class SidebarPointerSensor {
     this.document.removeEventListener("pointercancel", this.pointerCancel, { capture: true });
     this.document.removeEventListener("keydown", this.keydown, { capture: true });
     this.document.removeEventListener("visibilitychange", this.visibilityChange);
-    this.window.removeEventListener("blur", this.cancel);
-    this.window.removeEventListener("pagehide", this.cancel);
-    this.window.removeEventListener("resize", this.cancel);
+    this.window.removeEventListener("blur", this.onBlur);
+    this.window.removeEventListener("pagehide", this.onPageHide);
+    this.window.removeEventListener("resize", this.onResize);
     this.document.removeEventListener("dragstart", this.preventDefault);
     this.document.removeEventListener("contextmenu", this.preventDefault);
     this.document.removeEventListener("selectionchange", this.clearSelection);

@@ -15,6 +15,7 @@ import {
   threadSearchSubject,
   type ThreadSearchShell,
 } from "./threadSearch.ts";
+import { clusterThreadsByGroup, cohereGroupSections } from "./threadGroups.ts";
 import { effectiveSnoozed } from "./threadSettled.ts";
 import { isShownUnderParent, movedThreadCopyKeys } from "./threadShell.ts";
 import {
@@ -198,6 +199,10 @@ export interface PartitionThreadListInput<T extends PartitionableThread> {
         threadKey: string,
       ) => { readonly section: ThreadListSection; readonly thread: T } | null)
     | undefined;
+  /** Gives a group's threads one live section and keeps them together (see threadGroups). */
+  readonly groupKeyOf?: ((thread: T) => string | null) | undefined;
+  /** A group member that wants an answer pulls the whole group into Active. */
+  readonly needsAttention?: ((thread: T) => boolean) | undefined;
 }
 
 export interface ThreadListPartition<T> {
@@ -227,11 +232,14 @@ export function partitionThreadList<T extends PartitionableThread>(
   const working: T[] = [];
   const snoozed: T[] = [];
   const settled: T[] = [];
+  // The thread an override placed; group cohesion leaves it where the override put it.
+  let overriddenThread: T | null = null;
 
   for (const thread of visibleThreads) {
     const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
     const overridden = input.overrideThread?.(thread, key) ?? null;
     if (overridden !== null) {
+      overriddenThread = overridden.thread;
       pushToSection(
         overridden.section,
         overridden.thread,
@@ -260,13 +268,28 @@ export function partitionThreadList<T extends PartitionableThread>(
     pushToSection(section, thread, pinned, active, working, snoozed, settled);
   }
 
+  const groupKeyOf = input.groupKeyOf;
+  const live =
+    groupKeyOf === undefined
+      ? { active, working }
+      : cohereGroupSections({
+          active,
+          working,
+          groupKeyOf,
+          needsAttention: input.needsAttention ?? (() => false),
+          skip: overriddenThread,
+        });
+  const cluster = (sorted: readonly T[]) =>
+    groupKeyOf === undefined ? sorted : clusterThreadsByGroup(sorted, groupKeyOf);
   const pinnedThreads = sortPinnedThreadsByOrderKey(pinned);
-  const activeThreads = input.sortActiveBySend
-    ? sortWorkingThreadsBySend(active)
-    : workingShelfEnabled
-      ? sortInboxThreadsByReturn(active, input.inboxReturnAt)
-      : sortActiveThreadsByOrderKey(active);
-  const workingThreads = sortWorkingThreadsBySend(working);
+  const activeThreads = cluster(
+    input.sortActiveBySend
+      ? sortWorkingThreadsBySend(live.active)
+      : workingShelfEnabled
+        ? sortInboxThreadsByReturn(live.active, input.inboxReturnAt)
+        : sortActiveThreadsByOrderKey(live.active),
+  );
+  const workingThreads = cluster(sortWorkingThreadsBySend(live.working));
   const snoozedThreads = sortSnoozedThreads(snoozed);
   const settledThreads = (input.sortSettled ?? sortSettledThreads)(settled);
   const nextSnoozeWakeAt =

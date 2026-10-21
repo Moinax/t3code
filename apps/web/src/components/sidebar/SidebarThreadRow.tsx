@@ -52,6 +52,7 @@ import {
   ClockIcon,
   FolderGit2Icon,
   GitBranchIcon,
+  LayersIcon,
   MessageCircleQuestionIcon,
   PinIcon,
   PinOffIcon,
@@ -98,6 +99,7 @@ import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
+import { titleWithoutGroupPrefix } from "@t3tools/client-runtime/state/thread-groups";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import {
   hasUnseenCompletion,
@@ -252,7 +254,7 @@ function terminalProcessLabel(count: number, resolve: MessageResolver): string {
 // A clipped line ending in it keeps that much room past its right edge without moving its items.
 const LINE_BADGE_ROOM_CLASS_NAME = "-mr-0.75 pr-0.75";
 
-function SidebarProviderStack(props: {
+export function SidebarProviderStack(props: {
   thread: SidebarThreadSummary;
   providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
 }) {
@@ -466,16 +468,19 @@ function SidebarThreadTooltip({
   );
 }
 
-function SnoozeMenuButton(props: {
+export function SnoozeMenuButton(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSnooze: (preset: Pick<SnoozePreset, "snoozedUntil">) => void;
   timestampFormat: TimestampFormat;
   environmentId: EnvironmentId;
+  /** What the button snoozes, when it is not this row's own thread. */
+  label?: string;
 }) {
   const { open, onOpenChange, onSnooze, timestampFormat, environmentId } = props;
   const gt = useGT();
   const messages = useMessages();
+  const label = props.label ?? gt`Snooze thread`;
   const presets = open
     ? // oxlint-disable-next-line react/purity -- Presets are resolved only while the menu is open, so each opening reads a fresh time.
       resolveSnoozePresets(new Date(), timestampFormat, environmentId, messages)
@@ -488,7 +493,7 @@ function SnoozeMenuButton(props: {
             render={
               <button
                 type="button"
-                aria-label={gt`Snooze thread`}
+                aria-label={label}
                 onClick={(event) => event.stopPropagation()}
                 onDoubleClick={(event) => event.stopPropagation()}
                 className="inline-flex h-full cursor-pointer items-center gap-0.5 rounded-md bg-transparent px-1.5 text-xs text-muted-foreground hover:text-foreground"
@@ -496,11 +501,7 @@ function SnoozeMenuButton(props: {
             }
           />
         }
-        label={
-          <>
-            <T>Snooze thread</T>
-          </>
-        }
+        label={label}
       >
         <ClockIcon className="size-3" />
       </SharedTooltipTrigger>
@@ -561,11 +562,50 @@ export function sidebarCardHeightRem(input: {
 // useSortable memoizes on its `disabled` object, so a fresh one per render
 // re-renders every row and marker on each sidebar update.
 export const SIDEBAR_SORTABLE_DRAG_DISABLED = { draggable: true } as const;
-const SIDEBAR_SORTABLE_DRAG_ENABLED = { draggable: false } as const;
+export const SIDEBAR_SORTABLE_DRAG_ENABLED = { draggable: false } as const;
 
 // Takes the row's props rather than a render function: a closure from the
 // sidebar body is new on every sidebar render, which rebuilt the bag and
 // re-rendered every memoized row with it.
+/**
+ * Where a release would put the dragged row, drawn on the row it lands
+ * against, in the language the Pinned and Settled boundaries already speak: a
+ * word and a hairline, rather than a bar of its own invention.
+ */
+export function SidebarInsertLine({ side }: { side?: "above" | "below" | undefined }) {
+  if (side === undefined) return null;
+  return (
+    <span
+      aria-hidden
+      data-testid="sidebar-insert-line"
+      className={cn(
+        // The dashed well the Settled shelf shows when it will receive a row,
+        // in the gap this drop would open rather than on the row's own edge.
+        "pointer-events-none absolute inset-x-0 z-50 flex h-9 items-center justify-center rounded-md border border-dashed border-primary/60 bg-background/80 text-xs font-medium text-primary",
+        side === "above" ? "-top-9" : "-bottom-9",
+      )}
+    >
+      Move here
+    </span>
+  );
+}
+
+/** What a release in the middle of a row would do, said on that row. */
+export function SidebarJoinBadge({ label }: { label: string }) {
+  return (
+    <span
+      aria-hidden
+      data-testid="sidebar-join-badge"
+      className="pointer-events-none absolute inset-x-0 top-1/2 z-50 flex -translate-y-1/2 justify-center"
+    >
+      <span className="inline-flex items-center gap-1 rounded-sm bg-primary px-2 py-1 text-2xs font-semibold text-primary-foreground shadow-sm">
+        <LayersIcon aria-hidden className="size-3" />
+        {label}
+      </span>
+    </span>
+  );
+}
+
 export function SortableThreadRow(
   props: Omit<SidebarThreadRowProps, "sortable"> & {
     sortableId: string;
@@ -724,6 +764,14 @@ type SidebarThreadRowProps = {
   onFileDropThreads?: ((threadRef: ScopedThreadRef, files: File[]) => void) | undefined;
   /** A sample row in the layout editor: no live git, pull request or issue lookups, no hover card. */
   preview?: boolean | undefined;
+  /** This row is a member of a group, so it carries the group's rail. */
+  inGroup?: boolean | undefined;
+  /** Last member of its group in this section: the rail ends here. */
+  isGroupEnd?: boolean | undefined;
+  /** Where the line showing a pending drop sits against this row. */
+  insertLine?: "above" | "below" | undefined;
+  /** A drag is hovering this row's middle, so releasing would group into it. */
+  isJoinTarget?: boolean | undefined;
 };
 
 // Mounted only while renaming, so each rename starts uncommitted.
@@ -1153,6 +1201,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
 
   const rowSurfaceClassName = cn(
     "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-md text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+    // Releasing here groups into this row rather than inserting beside it.
+    props.isJoinTarget === true && "ring-2 ring-inset ring-primary",
     variantAction === "unsettle" &&
       !props.isActive &&
       "[&:not(:hover):not(:focus-within)_*:not(.live-activity-focus_*)]:text-secondary-label",
@@ -1226,6 +1276,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     (["top", "middle", "bottom"] as const).some((line) =>
       props.layout[line].some((token) => token.id === "title" && token.form === "wrap"),
     );
+  const displayTitle =
+    props.inGroup === true ? titleWithoutGroupPrefix(thread.title) : thread.title;
   const title = isRenaming ? (
     <ThreadRenameInput
       title={renamingTitle}
@@ -1266,9 +1318,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       )}
       dir={textDirection(thread.title)}
     >
-      {thread.title}
+      {displayTitle}
       {isRegeneratingTitle ? (
-        <ActivityShimmerOverlay className="truncate">{thread.title}</ActivityShimmerOverlay>
+        <ActivityShimmerOverlay className="truncate">{displayTitle}</ActivityShimmerOverlay>
       ) : null}
     </span>
   );
@@ -1996,11 +2048,22 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       // The hints are the rendered heights inside py-0.5. Revealing the open thread measures rows
       // that have not rendered yet, so a hint off by a pixel lands it a pixel short per row above.
       className={cn(
-        "list-none py-0.5 [content-visibility:auto]",
-        sortable?.isDragging && "relative z-20",
+        "relative list-none py-0.5 [content-visibility:auto]",
+        // A ghost, not a copy: the card follows the pointer straight over the
+        // row it is aimed at, and anything solid enough to read turns the two
+        // into one illegible pile.
+        sortable?.isDragging && "z-20 opacity-25",
+        // The rail sits in the card's own left padding, so grouping a thread
+        // costs no width. On the li rather than the card, it closes the gap
+        // between two members instead of restarting at each one.
+        props.inGroup === true &&
+          "relative before:absolute before:inset-y-0 before:left-1 before:z-20 before:w-0.5 before:bg-primary/70 before:content-['']",
+        props.inGroup === true && props.isGroupEnd === true && "before:bottom-3 before:rounded-b",
       )}
       style={{ ...sortableRootProps.style, containIntrinsicSize: `auto ${cardHeight}` }}
     >
+      <SidebarInsertLine side={props.insertLine} />
+      {props.isJoinTarget === true ? <SidebarJoinBadge label="Group" /> : null}
       <ThreadHoverCardTrigger
         card={detailsTooltip}
         disabled={isRenaming || snoozeMenuOpen || sortable?.isDragging || props.preview}
