@@ -531,6 +531,9 @@ export const make = Effect.gen(function* () {
     ));
 
   const resolveDisabledReason = Effect.sync(() => {
+    if (/-moinax\./.test(environment.appVersion)) {
+      return Option.some("This fork is updated from Fork updates in the sidebar.");
+    }
     return Option.fromNullishOr(
       getAutoUpdateDisabledReason({
         policy,

@@ -432,6 +432,11 @@ export default defineConfig(({ command, mode }) => {
             untrackedEnv: ["GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY"],
           },
         },
+        // Fork update runners built before upstream dropped this task still call it.
+        typecheck: {
+          command: "effect-tsgo tsrs --noEmit",
+          cache: { input: [{ auto: true }, "!*.tsbuildinfo"] },
+        },
       },
     },
     assetsInclude: ["**/*.wasm"],
