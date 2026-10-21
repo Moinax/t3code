@@ -1,3 +1,5 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Build config runs before any Effect runtime exists.
+import * as NodeFS from "node:fs";
 import "vite-plus/test/config";
 import * as NodeOS from "node:os";
 
@@ -87,6 +89,11 @@ export default defineConfig({
         dependsOn: ["t3#build"],
         cache: false,
       },
+      // Fork update runners built before upstream dropped this task still call it.
+      typecheck: {
+        command: "effect-tsgo tsrs --noEmit",
+        cache: { input: [{ auto: true }, "!*.tsbuildinfo"] },
+      },
     },
   },
   pack: [
@@ -96,7 +103,12 @@ export default defineConfig({
       dts: false,
       sourcemap: true,
       outExtensions: () => ({ js: ".cjs" }),
-      define: publicConfigDefine,
+      define: {
+        ...publicConfigDefine,
+        __T3CODE_FORK_UPDATE_RUNNER__: JSON.stringify(
+          NodeFS.readFileSync(new URL("../../scripts/fork-update.mjs", import.meta.url), "utf8"),
+        ),
+      },
       // Main only uses a small set of schemas; avoid pulling unused client/RPC re-exports at boot.
       inputOptions: {
         treeshake: {

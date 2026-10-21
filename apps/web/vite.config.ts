@@ -404,7 +404,13 @@ export default defineConfig(({ command, mode }) => {
       : pkg.version);
   return {
     run: {
-      tasks: {},
+      tasks: {
+        // Fork update runners built before upstream dropped this task still call it.
+        typecheck: {
+          command: "effect-tsgo tsrs --noEmit",
+          cache: { input: [{ auto: true }, "!*.tsbuildinfo"] },
+        },
+      },
     },
     assetsInclude: ["**/*.wasm"],
     plugins: [
