@@ -21429,5 +21429,6 @@
   "b6ba202011db0af1": ["Now on ", ["version"]],
   "6ed8734133dbc3f9": "This build is new since you last ran the app.",
   "b848161417453ed1": "Changes",
-  "82a58b9f2ab46ad8": [["label"], ". Open update activity"]
+  "82a58b9f2ab46ad8": [["label"], ". Open update activity"],
+  "78b96e6088c4cb45": "Remove from group"
 }
