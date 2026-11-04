@@ -199,7 +199,7 @@ export interface PartitionThreadListInput<T extends PartitionableThread> {
         threadKey: string,
       ) => { readonly section: ThreadListSection; readonly thread: T } | null)
     | undefined;
-  /** Gives a group's threads one live section and keeps them together (see threadGroups). */
+  /** Gives a group's threads one live section and keeps them together on every shelf. */
   readonly groupKeyOf?: ((thread: T) => string | null) | undefined;
   /** A group member that wants an answer pulls the whole group into Active. */
   readonly needsAttention?: ((thread: T) => boolean) | undefined;
@@ -281,7 +281,7 @@ export function partitionThreadList<T extends PartitionableThread>(
         });
   const cluster = (sorted: readonly T[]) =>
     groupKeyOf === undefined ? sorted : clusterThreadsByGroup(sorted, groupKeyOf);
-  const pinnedThreads = sortPinnedThreadsByOrderKey(pinned);
+  const pinnedThreads = cluster(sortPinnedThreadsByOrderKey(pinned));
   const activeThreads = cluster(
     input.sortActiveBySend
       ? sortWorkingThreadsBySend(live.active)
@@ -290,10 +290,11 @@ export function partitionThreadList<T extends PartitionableThread>(
         : sortActiveThreadsByOrderKey(live.active),
   );
   const workingThreads = cluster(sortWorkingThreadsBySend(live.working));
-  const snoozedThreads = sortSnoozedThreads(snoozed);
-  const settledThreads = (input.sortSettled ?? sortSettledThreads)(settled);
+  const sortedSnoozed = sortSnoozedThreads(snoozed);
+  const snoozedThreads = cluster(sortedSnoozed);
+  const settledThreads = cluster((input.sortSettled ?? sortSettledThreads)(settled));
   const nextSnoozeWakeAt =
-    snoozedThreads.find((thread) => thread.snoozedUntil != null)?.snoozedUntil ?? null;
+    sortedSnoozed.find((thread) => thread.snoozedUntil != null)?.snoozedUntil ?? null;
 
   return {
     visibleThreads,

@@ -23093,5 +23093,88 @@
   "6ed8734133dbc3f9": "This build is new since you last ran the app.",
   "b848161417453ed1": "Changes",
   "82a58b9f2ab46ad8": [["label"], ". Open update activity"],
-  "78b96e6088c4cb45": "Remove from group"
+  "78b96e6088c4cb45": "Remove from group",
+  "83f7710bfea6f35f": [["count"], " to look at"],
+  "82b98051fd7898f5": [["count"], " working"],
+  "af281fc6588ae493": "Done",
+  "c2cb29128044e0d2": "New group",
+  "51042e455e35b2c3": ["Group (", ["count"], ")"],
+  "e383e5fef833243b": "Rename group",
+  "f871bbe3acab5bf4": "Ungroup",
+  "f538dfadd4fc839b": "Move here",
+  "651608f43ac7081e": "Pin here",
+  "021a0e4555b2d3fb": "Settle here",
+  "b76fb69616fc25ee": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Un-settle 1 thread",
+        "other": ["Un-settle ", ["count"], " threads"]
+      }
+    ]
+  ],
+  "8f99694b0c27187d": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Wake 1 thread",
+        "other": ["Wake ", ["count"], " threads"]
+      }
+    ]
+  ],
+  "05747e6cad231b3f": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Settle 1 thread",
+        "other": ["Settle ", ["count"], " threads"]
+      }
+    ]
+  ],
+  "f8b36145cffc3b22": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Snooze 1 thread",
+        "other": ["Snooze ", ["count"], " threads"]
+      }
+    ]
+  ],
+  "c7176bd2645b685d": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": ["Unfold ", ["name"], ", 1 thread"],
+        "other": ["Unfold ", ["name"], ", ", ["count"], " threads"]
+      }
+    ]
+  ],
+  "88777def0e672001": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "1 thread",
+        "other": [["count"], " threads"]
+      }
+    ]
+  ],
+  "3f6d72fd4277b411": "Add to group",
+  "1d712cbfb1c36bc6": "Group name",
+  "2009f86c04ce70ed": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": ["Fold ", ["name"], ", 1 thread"],
+        "other": ["Fold ", ["name"], ", ", ["count"], " threads"]
+      }
+    ]
+  ],
+  "ae5dc33af70b4ff9": "Group"
 }
