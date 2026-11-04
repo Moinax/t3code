@@ -48,6 +48,7 @@ import {
   withoutRemovedCheckout,
 } from "./Sidebar.logic";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { partitionThreadList } from "@t3tools/client-runtime/state/thread-list";
 import {
   activeThreadSortKey,
   sortActiveThreadsByOrderKey,
@@ -857,6 +858,43 @@ describe("pinOrderKeyBetween", () => {
     expect(pinOrderKeyBetween("A!", null)).toBeNull();
     expect(pinOrderKeyBetween(null, "ma")).toBeNull();
     expect(pinOrderKeyBetween("m", "m")).toBeNull();
+  });
+});
+
+describe("partitionThreadList with groups", () => {
+  it("keeps a group's threads together on every shelf, at its best-placed member's slot", () => {
+    const now = "2026-03-01T00:00:00.000Z";
+    const ranks = [
+      ["grouped-late", 2],
+      ["loose", 1],
+      ["grouped-early", 0],
+    ] as const;
+    const partition = (shelf: (rank: number) => ThreadFixtureOverrides) =>
+      partitionThreadList({
+        threads: ranks.map(([id, rank]) => makeThread({ id: ThreadId.make(id), ...shelf(rank) })),
+        now,
+        groupKeyOf: (thread) => (thread.id.startsWith("grouped") ? "group" : null),
+      });
+    const ids = (threads: readonly Thread[]) => threads.map((thread) => thread.id);
+
+    const together = ["grouped-early", "grouped-late", "loose"];
+    expect(
+      ids(partition((rank) => ({ pinnedAt: now, pinOrderKey: `k${rank}` })).pinnedThreads),
+    ).toEqual(together);
+    expect(
+      ids(
+        partition((rank) => ({ snoozedAt: now, snoozedUntil: `2026-03-1${rank}T00:00:00.000Z` }))
+          .snoozedThreads,
+      ),
+    ).toEqual(together);
+    expect(
+      ids(
+        partition((rank) => ({
+          settledOverride: "settled",
+          settledAt: `2026-03-1${9 - rank}T00:00:00.000Z`,
+        })).settledThreads,
+      ),
+    ).toEqual(together);
   });
 });
 
