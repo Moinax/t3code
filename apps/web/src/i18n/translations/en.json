@@ -22890,5 +22890,75 @@
       }
     ]
   ],
-  "ae5dc33af70b4ff9": "Group"
+  "ae5dc33af70b4ff9": "Group",
+  "4d21afee369f147e": "Prepare fork update",
+  "ab97a551de8afe88": "Installing local changes",
+  "d3251fca9aa240e5": "Preparing upstream update",
+  "a7f0389770f5cbef": "Preparation stopped",
+  "159d8695afa16b9f": "Ready to restart",
+  "b914798927d9efdc": "Update your fork",
+  "f158139346d2cdbf": "You are running the prepared version.",
+  "0a29d678f3b2be3a": ["Running ", ["version"]],
+  "6bbd6c4876022b1f": ["Prepared ", ["version"]],
+  "38e6059528fb9a46": "Local build",
+  "26b7a067aeb4d5d0": "Upstream update",
+  "c6b307043314906b": ["Following ", ["tag"]],
+  "873693dec797902e": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "1 fork commit is not published yet. The upstream count compares published branches, so it cannot see it. This is what publishes it.",
+        "other": [
+          ["count"],
+          " fork commits are not published yet. The upstream count compares published branches, so it cannot see them. This is what publishes them."
+        ]
+      }
+    ]
+  ],
+  "206a1f3ffa718ae5": "Finishing update…",
+  "6e0be51e3ed2974f": "Cancel update",
+  "28d63e2176aee007": "Retry upstream update",
+  "d70fef3f009cfdfe": "Update fork",
+  "0d6adaf0cd9d1109": "Rebuild and publish",
+  "0707cd571e612181": "Check for an update",
+  "12e6cbe81c831d8a": "Rebuild from upstream",
+  "932d739a7d050551": [
+    "Restores ",
+    ["version"],
+    " (the last build this app actually started, which preparing further updates never replaces) and restarts onto it. Only one build back is kept; anything older is a rebuild from git."
+  ],
+  "5526f501d09d732f": "Restores the previous build (the last build this app actually started, which preparing further updates never replaces) and restarts onto it. Only one build back is kept; anything older is a rebuild from git.",
+  "9e3d56851a11511c": "Your local build is ready to restart.",
+  "cee7f74ccac6b20f": "A build is ready to restart. Further edits can be installed afterwards.",
+  "85c39a6b8c168241": "Cancel installation",
+  "dcb501cf28a8a9af": "Install local changes",
+  "61999ad33b6329b0": "Update from upstream",
+  "8d2950b419e7fc84": "Keeps your fork patches, includes committed local work, and checks and builds the update. Publishes your fork, synchronizes local files and installs the app. Commit any unfinished work before starting.",
+  "427e7aa29f6d53b4": "The checkout has uncommitted changes. An update refuses to run over them, so commit or stash your work first.",
+  "fac7e5fe6741a8cd": "Go back a build",
+  "c46d25a9a1eac713": [
+    "If the app will not start at all,",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "t3fork rollback"
+    },
+    " in a terminal does the same thing without needing this window."
+  ],
+  "7193ce455921f6a8": "Roll back",
+  "a28985c8a36e4ed4": "Local development",
+  "23231e9c77d5acd6": "Local changes",
+  "494d44351c5a0944": "Test uncommitted changes in the desktop app without publishing them. This is not needed after updating your fork.",
+  "0e40a21b4e0407b8": "Your local files match the installed build.",
+  "2308819b2d40a177": "This build does not commit or push your work.",
+  "91f7963280d74a3b": [
+    "Work saved in ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Retrying starts a fresh attempt."
+  ]
 }
