@@ -1,3 +1,4 @@
+import { mSource } from "gt-react";
 import { describe, expect, it } from "vite-plus/test";
 import { groupForkChanges, parseForkChange } from "./forkChanges";
 
@@ -54,7 +55,9 @@ describe("groupForkChanges", () => {
   ];
 
   it("puts what you restart for first and what you can skip last", () => {
-    expect(groupForkChanges(lines).map((group) => [group.label, group.changes.length])).toEqual([
+    expect(
+      groupForkChanges(lines).map((group) => [mSource(group.label), group.changes.length]),
+    ).toEqual([
       ["New", 1],
       ["Fixes", 1],
       ["Reverts", 1],
