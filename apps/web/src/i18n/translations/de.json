@@ -23707,5 +23707,12 @@
       "v": "v"
     },
     ". Retrying starts a fresh attempt."
-  ]
+  ],
+  "40c41bb20e34506c": ["(", ["shown"], " of ", ["total"], ")"],
+  "ccc7fef3b92018a1": "What matters for your fork",
+  "d5038dbd6907f082": "What this update brings",
+  "23870d934c0cc10f": "New",
+  "86b63ea3a0a0f009": "Fixes",
+  "015acbc61497d301": "Reverts",
+  "e6d8e4b2c2887cfd": "Tests, CI and internals"
 }
