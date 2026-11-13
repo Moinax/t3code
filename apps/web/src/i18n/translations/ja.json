@@ -21741,5 +21741,47 @@
   "23870d934c0cc10f": "New",
   "86b63ea3a0a0f009": "Fixes",
   "015acbc61497d301": "Reverts",
-  "e6d8e4b2c2887cfd": "Tests, CI and internals"
+  "e6d8e4b2c2887cfd": "Tests, CI and internals",
+  "7d94b4fc1488a78b": ["Fork update: ", ["message"]],
+  "10beaccd7247e1f7": "Local build ready: restart from Fork updates",
+  "deb260de705c5699": "Fork update ready: restart from Fork updates",
+  "fe88953217c7dc0d": "Fork update needs attention",
+  "d68d338145d00e2d": ["Fork updates: ", ["error"], " Last count: ", ["count"], "."],
+  "a565335b7b195fea": ["Fork updates: ", ["error"]],
+  "82a0bbc1b428dc69": "Fork updates: checking GitHub",
+  "e7fdda73a7a48e93": "Fork updates",
+  "2f6cf02b0f9f83a9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Fork updates: ", ["count"], " upstream commit missing"],
+        "other": ["Fork updates: ", ["count"], " upstream commits missing"]
+      }
+    ]
+  ],
+  "a2851e250a477ff9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Fork updates: ",
+          ["count"],
+          " upstream commit waiting (the checkout has uncommitted changes)"
+        ],
+        "other": [
+          "Fork updates: ",
+          ["count"],
+          " upstream commits waiting (the checkout has uncommitted changes)"
+        ]
+      }
+    ]
+  ],
+  "d22d0a62468bc74e": ["Fork is up to date · following ", ["tag"], " · ", ["next"]],
+  "9b4e945efb8dfa0b": [
+    "Could not check GitHub (",
+    ["cause"],
+    "). Check your connection and try refreshing."
+  ]
 }
