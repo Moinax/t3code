@@ -1,3 +1,4 @@
+import { getMessages, msg } from "gt-react";
 import { useEffect } from "react";
 import { create } from "zustand";
 import { useLiveRefresh } from "../hooks/useLiveRefresh";
@@ -30,10 +31,15 @@ export const createForkUpdatesStore = (fetchUpdates = fetchForkUpdates) =>
         const data = await fetchUpdates();
         set({ data, error: null, retryAt: 0 });
       } catch (error) {
+        console.warn("Fork updates: GitHub check failed.", error);
+        // First line only: a Schema decode failure carries a multi-line tree.
+        const cause = (error instanceof Error ? error.message : String(error)).split("\n")[0];
         set({
           error: isGitHubRateLimitError(error)
             ? error.message
-            : "Could not check GitHub. Check your connection and try refreshing.",
+            : (await getMessages())(
+                msg`Could not check GitHub (${{ cause: cause?.replace(/\.$/, "") ?? "" }}). Check your connection and try refreshing.`,
+              ),
           retryAt: isGitHubRateLimitError(error) ? error.retryAt : 0,
         });
       } finally {
