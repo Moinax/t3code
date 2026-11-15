@@ -138,6 +138,14 @@ describe("isAutoSettlementCandidate", () => {
         NOW_MS,
       ),
     ).toBe(true);
+    // A monitor the agent did not mark awaited keeps it too: settling would kill it before it
+    // wakes them.
+    expect(
+      ThreadSettlementService.isAutoSettlementCandidate(
+        shell({ pendingBackgroundTasks: [{ taskId: "deploy-smoke", kind: "monitor" }] }),
+        NOW_MS,
+      ),
+    ).toBe(false);
   });
 
   it("keeps snoozed threads snoozed until a fresh failure or timer wake", () => {
