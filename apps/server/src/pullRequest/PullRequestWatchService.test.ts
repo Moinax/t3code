@@ -6,12 +6,12 @@ import type {
   OrchestrationV2ServerCommand as OrchestrationCommand,
 } from "@t3tools/contracts/orchestrationV2";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { PullRequestSummary } from "@t3tools/contracts/pullRequest";
+import type { PullRequestCheck, PullRequestDetail } from "@t3tools/contracts/pullRequest";
 import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { PullRequestProviderError } from "@t3tools/source-control-core/server/PullRequestProvider";
 import { fakePullRequestProvider } from "@t3tools/source-control-testing/fakeSourceControlDriver";
-import { describe, expect, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -22,6 +22,7 @@ import * as Ref from "effect/Ref";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
+import { evaluatePullRequestWatch } from "../orchestration-v2/pullRequestWatch.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 import { makePullRequestServiceHarness } from "../../testkit/PullRequestServiceHarness.ts";
@@ -125,8 +126,8 @@ function makeLink(
 interface HarnessOptions {
   readonly thread?: OrchestrationV2AppThread;
   readonly readFailure?: PullRequestProviderError;
-  readonly readState?: PullRequestSummary["state"];
-  readonly readChecksState?: PullRequestSummary["checksState"];
+  readonly readState?: PullRequestDetail["state"];
+  readonly readChecks?: ReadonlyArray<PullRequestCheck>;
   readonly snoozedUntil?: string;
 }
 
@@ -175,7 +176,7 @@ const makeHarness = Effect.fn("makePullRequestWatchHarness")(function* (
     projects: [makeProject()],
     providers: [
       fakePullRequestProvider("github", {
-        getChangeRequestSummary: ({ number, repository }) =>
+        getChangeRequest: ({ number, repository }) =>
           options.readFailure !== undefined
             ? Effect.fail(options.readFailure)
             : Effect.succeed({
@@ -190,9 +191,25 @@ const makeHarness = Effect.fn("makePullRequestWatchHarness")(function* (
                 createdAt: "2026-08-19T00:00:00.000Z",
                 updatedAt: "2026-08-20T00:00:00.000Z",
                 labels: [],
-                ...(options.readChecksState === undefined
-                  ? {}
-                  : { checksState: options.readChecksState }),
+                headSha: "abc123",
+                checks: options.readChecks ?? [],
+                mergeability: "mergeable",
+                body: "",
+                additions: 1,
+                deletions: 0,
+                changedFiles: 1,
+                mergedAt: null,
+                closedAt: null,
+                reviewers: [],
+                reviewRequestLogins: [],
+                mergeCapabilities: { merge: true, squash: true, rebase: true },
+                viewerPermissions: {
+                  actions: [],
+                  comment: true,
+                  resolve: true,
+                  verdicts: [],
+                  requestReviewers: true,
+                },
               }),
       }),
     ],
@@ -209,6 +226,8 @@ const makeHarness = Effect.fn("makePullRequestWatchHarness")(function* (
   return {
     commands,
     getThread: () => engine.getThreadShell(THREAD_ID),
+    readDetail: (target: { readonly repository: string; readonly number: number }) =>
+      prHarness.service.detail({ projectId: PROJECT_ID, ...target }),
     setWatching: (watching: boolean, target: PullRequestTarget) =>
       service.setWatching({ threadId: THREAD_ID, target, watching }),
   };
@@ -218,15 +237,17 @@ describe("PullRequestWatchService", () => {
   it.effect("links an unlinked watch even while the host has a transient read failure", () =>
     Effect.scoped(
       Effect.gen(function* () {
+        const ci = { name: "ci", description: null, url: null, required: true } as const;
         const cases: ReadonlyArray<readonly [HarnessOptions, boolean | undefined]> = [
-          [{ readChecksState: "pending" }, true],
-          [{ readChecksState: "failing" }, false],
-          [{}, false],
+          [{ readChecks: [{ ...ci, status: "pending" }] }, true],
+          [{ readChecks: [{ ...ci, status: "failure" }] }, false],
+          // No checks yet: the watch waits for CI to register.
+          [{}, true],
           [
             {
               readFailure: new PullRequestProviderError({
                 provider: SourceControlProviderKind.make("github"),
-                operation: "getChangeRequestSummary",
+                operation: "getChangeRequest",
                 reason: "failed",
                 detail: "The host is temporarily unavailable.",
               }),
@@ -250,9 +271,10 @@ describe("PullRequestWatchService", () => {
             },
           ]);
           const [command] = commands;
-          expect(command?.type === "thread.pull-request.watch" ? command.checksPending : null).toBe(
-            checksPending,
-          );
+          // The watch's own read seeds whether CI was pending at the start.
+          expect(
+            command?.type === "thread.pull-request.watch" ? command.baseline?.checksPending : null,
+          ).toBe(checksPending);
           const persisted = yield* harness.getThread();
           expect(persisted?.pullRequests?.some((link) => link.number === 9 && link.watch)).toBe(
             true,
@@ -262,16 +284,30 @@ describe("PullRequestWatchService", () => {
     ),
   );
 
-  it.effect("tells the caller when the checks already passed, since no wake will report it", () =>
-    Effect.scoped(
-      Effect.gen(function* () {
-        const harness = yield* makeHarness({ readChecksState: "passing" });
-        const result = yield* harness.setWatching(true, {
-          url: "https://github.com/t3tools/t3code/pull/9",
-        });
-        expect(result).toMatchObject({ wasWatching: false, checksState: "passing" });
-      }),
-    ),
+  it.effect(
+    "starts a new watch from the checks it reports, so ones finishing later still wake",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const ci = { name: "ci", description: null, url: null, required: true } as const;
+          const target = { repository: "t3tools/t3code", number: 9 };
+          const running = yield* makeHarness({ readChecks: [{ ...ci, status: "pending" }] });
+          expect((yield* running.setWatching(true, target)).checksState).toBe("pending");
+          const [command] = yield* Ref.get(running.commands);
+          assert(command?.type === "thread.pull-request.watch" && command.baseline !== undefined);
+
+          const passed = yield* makeHarness({ readChecks: [{ ...ci, status: "success" }] });
+          const green = yield* passed.readDetail(target);
+          const later = Date.parse(command.baseline.startedAt) + 60_000;
+          expect(evaluatePullRequestWatch(command.baseline, green, null, later).changes).toEqual([
+            { kind: "checks-passed", count: 1, required: true },
+          ]);
+          expect(yield* passed.setWatching(true, target)).toMatchObject({
+            wasWatching: false,
+            checksState: "passing",
+          });
+        }),
+      ),
   );
 
   it.effect("watches and unwatches a PR named by number alone in the project's repository", () =>
@@ -349,7 +385,7 @@ describe("PullRequestWatchService", () => {
         const harness = yield* makeHarness({
           readFailure: new PullRequestProviderError({
             provider: SourceControlProviderKind.make("github"),
-            operation: "getChangeRequestSummary",
+            operation: "getChangeRequest",
             reason: "missing-tool",
             detail: "gh is not installed.",
           }),
