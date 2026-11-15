@@ -7656,6 +7656,36 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               : linked;
           const existing = links.find(visible);
           if (existing === undefined) return thread;
+          const remarksThrough = DateTime.formatIso(DateTime.startOf(now, "second"));
+          // A caller that read the host (a pending flag or a baseline) says what it found; the
+          // clients' watch buttons only know the link's last sync.
+          const checksUnknownAtStart =
+            command.type === "thread.pull-request.watch" &&
+            (command.checksUnknown ??
+              (command.checksPending === undefined &&
+                command.baseline === undefined &&
+                existing.snapshot?.checksState == null));
+          const seeded =
+            command.type === "thread.pull-request.watch" && command.baseline !== undefined
+              ? {
+                  ...command.baseline,
+                  // A push that got no checks after checks ran is still news to a fresh watch.
+                  ...(existing.endedWatch?.checksExpected &&
+                    command.baseline.checksAwaitedSince != null && { checksExpected: true }),
+                  ...(checksUnknownAtStart && { checksUnknown: true }),
+                  startedAt,
+                  remarksThrough,
+                  wakes: 0,
+                }
+              : undefined;
+          // CI pending with no failure yet at the start may fail before the first read. A caller's
+          // fresh read beats the link's last sync; a finished-checks answer kept from the last
+          // watch may be an older head's.
+          const checksPendingAtStart =
+            command.type === "thread.pull-request.watch" && command.checksPending !== undefined
+              ? command.checksPending
+              : existing.snapshot?.checksState === "pending" ||
+                existing.endedWatch?.checksPending === true;
           const watch =
             command.type === "thread.pull-request-watch.sync"
               ? existing.watch?.startedAt === command.startedAt
@@ -7664,57 +7694,46 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               : !command.watching
                 ? undefined
                 : withUntil(
-                    (existing.watch && { ...existing.watch, requestedAt: startedAt }) ?? {
-                      startedAt,
-                      headSha: null,
-                      failedChecks: [],
-                      passed: false,
-                      passedChecks: [],
-                      conflicting: false,
-                      // Watching again must not repeat check or conflict news the last watch told.
-                      ...(existing.endedWatch && {
-                        headSha: existing.endedWatch.headSha,
-                        failedChecks: existing.endedWatch.failedChecks,
-                        failedAttemptIds: existing.endedWatch.failedAttemptIds,
-                        passed: existing.endedWatch.passed,
-                        passedChecks: existing.endedWatch.passedChecks,
-                        conflicting: existing.endedWatch.conflicting,
-                        rebaseRequired: existing.endedWatch.rebaseRequired,
-                        reportedPreMergeFailures: existing.endedWatch.reportedPreMergeFailures,
-                      }),
-                      awaitingBaseline: existing.endedWatch
-                        ? existing.endedWatch.awaitingBaseline
-                        : "all",
-                      ...(existing.endedWatch?.owedChecks !== undefined && {
-                        owedChecks: existing.endedWatch.owedChecks,
-                      }),
-                      ...(existing.endedWatch?.awaitingApproval !== undefined && {
-                        awaitingApproval: existing.endedWatch.awaitingApproval,
-                      }),
-                      // CI pending with no failure yet at the start may fail before the first
-                      // read. A caller's fresh read beats the link's last sync; a finished-checks
-                      // answer kept from the last watch may be an older head's.
-                      ...((command.type === "thread.pull-request.watch" &&
-                      command.checksPending !== undefined
-                        ? command.checksPending
-                        : existing.snapshot?.checksState === "pending" ||
-                          existing.endedWatch?.checksPending === true) && { checksPending: true }),
-                      // A caller that read the host says what it found; the clients' watch buttons
-                      // only know the link's last sync.
-                      ...(command.type === "thread.pull-request.watch" &&
-                        (command.checksUnknown ??
-                          (command.checksPending === undefined &&
-                            existing.snapshot?.checksState == null)) && { checksUnknown: true }),
-                      ...(existing.endedWatch?.checksAwaitedSince !== undefined && {
-                        checksAwaitedSince: existing.endedWatch.checksAwaitedSince,
-                      }),
-                      ...(existing.endedWatch?.checksExpected && { checksExpected: true }),
-                      // Hosts can stamp remarks to the second, so one made just after the start can
-                      // carry an earlier time than the start itself.
-                      remarksThrough: DateTime.formatIso(DateTime.startOf(now, "second")),
-                      remarkIds: [],
-                      wakes: 0,
-                    },
+                    (existing.watch && { ...existing.watch, requestedAt: startedAt }) ??
+                      seeded ?? {
+                        startedAt,
+                        headSha: null,
+                        failedChecks: [],
+                        passed: false,
+                        passedChecks: [],
+                        conflicting: false,
+                        // Watching again must not repeat check or conflict news the last watch told.
+                        ...(existing.endedWatch && {
+                          headSha: existing.endedWatch.headSha,
+                          failedChecks: existing.endedWatch.failedChecks,
+                          failedAttemptIds: existing.endedWatch.failedAttemptIds,
+                          passed: existing.endedWatch.passed,
+                          passedChecks: existing.endedWatch.passedChecks,
+                          conflicting: existing.endedWatch.conflicting,
+                          rebaseRequired: existing.endedWatch.rebaseRequired,
+                          reportedPreMergeFailures: existing.endedWatch.reportedPreMergeFailures,
+                        }),
+                        awaitingBaseline: existing.endedWatch
+                          ? existing.endedWatch.awaitingBaseline
+                          : "all",
+                        ...(existing.endedWatch?.owedChecks !== undefined && {
+                          owedChecks: existing.endedWatch.owedChecks,
+                        }),
+                        ...(existing.endedWatch?.awaitingApproval !== undefined && {
+                          awaitingApproval: existing.endedWatch.awaitingApproval,
+                        }),
+                        ...(checksPendingAtStart && { checksPending: true }),
+                        ...(checksUnknownAtStart && { checksUnknown: true }),
+                        ...(existing.endedWatch?.checksAwaitedSince !== undefined && {
+                          checksAwaitedSince: existing.endedWatch.checksAwaitedSince,
+                        }),
+                        ...(existing.endedWatch?.checksExpected && { checksExpected: true }),
+                        // Hosts can stamp remarks to the second, so one made just after the start can
+                        // carry an earlier time than the start itself.
+                        remarksThrough,
+                        remarkIds: [],
+                        wakes: 0,
+                      },
                     command.until,
                   );
           if (watch === existing.watch && links === linked) return thread;
