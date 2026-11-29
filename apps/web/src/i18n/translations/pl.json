@@ -11122,7 +11122,7 @@
   "292cccd1075abd6e": "Dostawca nie ma zapisu, które subagenty uruchomiło to wywołanie.",
   "893bb44a7b9c9094": "Odśwież",
   "6cbff1e5d6379c5e": "Automatyczna aktualizacja",
-  "33c514839a65d017": "Sprawdza co 15 minut, gdy aplikacja jest aktywna. Automatyczna aktualizacja jest wyłączona na tym komputerze, więc każdą aktualizację uruchamiaj samodzielnie.",
+  "76e7fe60d7bd34c9": "Sprawdza co 15 minut, gdy aplikacja jest aktywna. Automatyczna aktualizacja jest wyłączona na tym komputerze: instaluje fork opublikowany przez inny komputer, a aktualizacje upstream zostawia tobie.",
   "9c1ae7fa9c9b2d0d": "Wcześniejsze kroki nie są widoczne.",
   "19074843c7d134dc": "Brak transkrypcji.",
   "fa0f26ad5ff3153c": "Otwórz",

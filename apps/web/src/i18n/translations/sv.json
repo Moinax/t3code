@@ -23146,5 +23146,5 @@
     "). Check your connection and try refreshing."
   ],
   "6cbff1e5d6379c5e": "Automatisk uppdatering",
-  "33c514839a65d017": "Kontrollerar var 15:e minut medan appen är aktiv. Automatisk uppdatering är avstängd på den här datorn, så starta varje uppdatering själv."
+  "76e7fe60d7bd34c9": "Kontrollerar var 15:e minut medan appen är aktiv. Automatisk uppdatering är avstängd på den här datorn: den installerar forken som en annan dator publicerar och lämnar uppdateringar från upstream till dig."
 }
