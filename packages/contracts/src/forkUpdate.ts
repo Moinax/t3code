@@ -4,6 +4,7 @@ export const ForkUpdateAction = Schema.Literals([
   "status",
   "start",
   "start-local",
+  "start-follow",
   "cancel",
   "restart",
   "rollback",

@@ -28,8 +28,10 @@ you asked for by hand is never replaced this way.
 
 **Auto-update** turns this off for the machine you are on. Leave it on for the
 machine that is usually running and turn it off on the others. When two machines
-prepare the same nightly, the second one to publish fails. With it off, you can
-still start an update by hand.
+prepare the same nightly, the second one to publish fails. With it off, the
+machine still installs the fork once another machine has published it. It never
+rebases or publishes on its own, so turn the switch on, or start an update by
+hand, whenever that other machine is off.
 
 **What this update brings** lists the commit subjects, grouped so the features
 and fixes come first and the tests, CI and reverts fold away. It counts from the
