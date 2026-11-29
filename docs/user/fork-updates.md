@@ -26,6 +26,11 @@ you restart, and the build being replaced was never run. A run that fails is not
 retried on its own, and the same nightly is never started twice. A local build
 you asked for by hand is never replaced this way.
 
+**Auto-update** turns this off for the machine you are on. Leave it on for the
+machine that is usually running and turn it off on the others. When two machines
+prepare the same nightly, the second one to publish fails. With it off, you can
+still start an update by hand.
+
 **What this update brings** lists the commit subjects, grouped so the features
 and fixes come first and the tests, CI and reverts fold away. It counts from the
 build you are running rather than from the checkout, so it stays right however
