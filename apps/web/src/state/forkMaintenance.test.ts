@@ -168,6 +168,7 @@ const nightlyCommit = "41b513d99aac6ba4d4a4000a3a3a1320b0f79dad";
 const nightlyTag = "v0.1.1-nightly.20261020.3411";
 const prepare = (overrides: Partial<Parameters<typeof shouldPrepareNightly>[0]> = {}) =>
   shouldPrepareNightly({
+    autoUpdate: true,
     state: idle,
     pendingCommits: 7,
     nightlyCommit,
@@ -187,6 +188,7 @@ it("prepares the newest nightly on its own when nothing is in the way", () => {
 });
 
 it("waits when the checkout, the runner or upstream is not ready for it", () => {
+  expect(prepare({ autoUpdate: false })).toBe(false);
   expect(prepare({ pendingCommits: 0 })).toBe(false);
   expect(prepare({ nightlyCommit: undefined })).toBe(false);
   expect(prepare({ state: null })).toBe(false);
