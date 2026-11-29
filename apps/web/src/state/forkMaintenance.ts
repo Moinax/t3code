@@ -4,9 +4,11 @@ import {
   type ForkUpdateAction,
   type ForkUpdateState,
 } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
 import { msg } from "gt-react";
 import { useEffect } from "react";
 import { create } from "zustand";
+import { readLocalStorageValue } from "../hooks/useLocalStorage";
 import { m } from "../i18n/messages";
 import { useForkUpdatesStore } from "./forkUpdates";
 
@@ -54,11 +56,19 @@ export const useForkMaintenance = create<ForkMaintenanceStore>((set, get) => {
 });
 
 /**
+ * Per machine, so one that is only occasionally on can leave the nightly to the one that always
+ * is: two machines preparing the same nightly race to publish it, and the second push fails.
+ */
+export const FORK_AUTO_UPDATE_KEY = "t3code.fork.autoUpdate";
+export const FORK_AUTO_UPDATE_DEFAULT = true;
+
+/**
  * Whether to prepare the newest nightly unasked. Not after `error` or `cancelled` (a retry loop),
  * and `autoStartedFor` stops an `idle` run restarting the same nightly. `ready` passes, since a
  * pending restart holds back only its own nightly, unless it holds a hand-requested local build.
  */
 export function shouldPrepareNightly(input: {
+  readonly autoUpdate: boolean;
   readonly state: ForkUpdateState | null;
   readonly pendingCommits: number;
   readonly nightlyCommit: string | undefined;
@@ -66,7 +76,7 @@ export function shouldPrepareNightly(input: {
   readonly autoStartedFor: string | null;
 }): boolean {
   const { state, pendingCommits, nightlyCommit, nightlyTag } = input;
-  if (!state?.available || !nightlyCommit || pendingCommits <= 0) return false;
+  if (!input.autoUpdate || !state?.available || !nightlyCommit || pendingCommits <= 0) return false;
   if (isForkUpdateRunning(state.stage)) return false;
   if (state.stage !== "idle" && state.stage !== "ready") return false;
   if (state.stage === "ready") {
@@ -105,6 +115,11 @@ export function useForkMaintenanceMonitor() {
       const nightlyCommit = updates.data?.nightly.commit;
       if (
         shouldPrepareNightly({
+          autoUpdate: readLocalStorageValue(
+            FORK_AUTO_UPDATE_KEY,
+            FORK_AUTO_UPDATE_DEFAULT,
+            Schema.Boolean,
+          ),
           state,
           pendingCommits: updates.data?.count ?? 0,
           nightlyCommit,

@@ -23527,5 +23527,7 @@
     "Could not check GitHub (",
     ["cause"],
     "). Check your connection and try refreshing."
-  ]
+  ],
+  "6cbff1e5d6379c5e": "Automatisk uppdatering",
+  "33c514839a65d017": "Kontrollerar var 15:e minut medan appen är aktiv. Automatisk uppdatering är avstängd på den här datorn, så starta varje uppdatering själv."
 }

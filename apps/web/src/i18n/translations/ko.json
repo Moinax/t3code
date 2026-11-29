@@ -22480,5 +22480,7 @@
     "Could not check GitHub (",
     ["cause"],
     "). Check your connection and try refreshing."
-  ]
+  ],
+  "6cbff1e5d6379c5e": "자동 업데이트",
+  "33c514839a65d017": "앱이 활성화된 동안 15분마다 확인합니다. 이 기기에서는 자동 업데이트가 꺼져 있으므로 업데이트를 직접 시작하세요."
 }
