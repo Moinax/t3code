@@ -21256,5 +21256,7 @@
     "Could not check GitHub (",
     ["cause"],
     "). Check your connection and try refreshing."
-  ]
+  ],
+  "6cbff1e5d6379c5e": "自动更新",
+  "33c514839a65d017": "应用处于活动状态时每 15 分钟检查一次。此机器已关闭自动更新，请手动启动每次更新。"
 }
