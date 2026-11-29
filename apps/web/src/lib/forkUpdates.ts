@@ -158,6 +158,8 @@ export interface ForkCommit {
 
 export interface ForkUpdates {
   readonly count: number;
+  /** The published fork branch's head, which a machine with auto-update off installs. */
+  readonly forkHead: string;
   readonly commits: readonly ForkCommit[];
   readonly checkedAt: number;
   readonly nightly: ForkNightly;
@@ -233,6 +235,7 @@ export async function fetchForkUpdates(): Promise<ForkUpdates> {
   }
   return {
     count: first.total_commits,
+    forkHead: first.base_commit.sha,
     checkedAt: Date.now(),
     nightly,
     compareUrl: forkCompareUrl(nightly.commit),

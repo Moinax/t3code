@@ -1,6 +1,6 @@
 import type { ForkUpdateState } from "@t3tools/contracts";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-import { shouldPrepareNightly, useForkMaintenance } from "./forkMaintenance";
+import { shouldFollowFork, shouldPrepareNightly, useForkMaintenance } from "./forkMaintenance";
 import { useForkUpdatesStore } from "./forkUpdates";
 
 const state: ForkUpdateState = {
@@ -233,4 +233,25 @@ it("stops holding back nightlies once the restart has taken the prepared build",
   const running = { ...prepared, preparedVersion: prepared.runningVersion };
   expect(prepare({ state: { ...running, preparedSource: "local" } })).toBe(true);
   expect(prepare({ state: { ...running, targetTag: nightlyTag } })).toBe(true);
+});
+
+it("installs the fork another machine published when auto-update is off", () => {
+  const head = "def4560000000000000000000000000000000000";
+  const follow = (overrides: Partial<Parameters<typeof shouldFollowFork>[0]> = {}) =>
+    shouldFollowFork({
+      autoUpdate: false,
+      state: idle,
+      forkHead: head,
+      autoStartedFor: null,
+      ...overrides,
+    });
+  expect(follow()).toBe(true);
+  expect(follow({ autoUpdate: true })).toBe(false);
+  expect(follow({ autoStartedFor: head })).toBe(false);
+  expect(follow({ state: { ...idle, runningVersion: "1.0.0-moinax.def456000" } })).toBe(false);
+  expect(follow({ state: { ...idle, unpublishedCommits: 1 } })).toBe(false);
+  expect(follow({ state: { ...idle, localClean: false } })).toBe(false);
+  expect(follow({ state: { ...idle, runningVersion: "1.0.0-moinax.local.abc123" } })).toBe(false);
+  // A build waiting for its restart holds the next one back.
+  expect(follow({ state: { ...prepared, preparedVersion: "1.0.0-moinax.bbb" } })).toBe(false);
 });
