@@ -98,6 +98,29 @@ export function shouldPrepareNightly(input: {
   return input.autoStartedFor !== nightlyCommit;
 }
 
+/**
+ * Whether a machine with auto-update off should install the fork head another machine published.
+ * Held back by a build waiting for its restart, by local edits or commits, and by a failed run.
+ */
+export function shouldFollowFork(input: {
+  readonly autoUpdate: boolean;
+  readonly state: ForkUpdateState | null;
+  readonly forkHead: string | undefined;
+  readonly autoStartedFor: string | null;
+}): boolean {
+  const { state, forkHead } = input;
+  if (input.autoUpdate || !state?.available || !forkHead) return false;
+  if (state.stage !== "idle" && state.stage !== "ready") return false;
+  if (state.localClean !== true || (state.unpublishedCommits ?? 0) > 0) return false;
+  const prepared = getForkUpdatePreparedVersion(state);
+  if (prepared && prepared !== state.runningVersion) return false;
+  // A local build was asked for by hand, and is never replaced unasked.
+  if (state.runningVersion.includes("-moinax.local.")) return false;
+  const running = state.runningVersion.match(/-moinax\.([a-f0-9]+)$/)?.[1];
+  if (running && forkHead.startsWith(running)) return false;
+  return input.autoStartedFor !== forkHead;
+}
+
 /** Mounted once in the sidebar. Status survives navigation and reconnects to the local job. */
 export function useForkMaintenanceMonitor() {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls the desktop fork-update job while the sidebar is mounted
@@ -113,13 +136,19 @@ export function useForkMaintenanceMonitor() {
       const state = useForkMaintenance.getState().state;
       const updates = useForkUpdatesStore.getState();
       const nightlyCommit = updates.data?.nightly.commit;
-      if (
+      const forkHead = updates.data?.forkHead;
+      const autoUpdate = readLocalStorageValue(
+        FORK_AUTO_UPDATE_KEY,
+        FORK_AUTO_UPDATE_DEFAULT,
+        Schema.Boolean,
+      );
+      if (shouldFollowFork({ autoUpdate, state, forkHead, autoStartedFor })) {
+        autoStartedFor = forkHead ?? null;
+        await store.request("start-follow");
+        if (disposed) return;
+      } else if (
         shouldPrepareNightly({
-          autoUpdate: readLocalStorageValue(
-            FORK_AUTO_UPDATE_KEY,
-            FORK_AUTO_UPDATE_DEFAULT,
-            Schema.Boolean,
-          ),
+          autoUpdate,
           state,
           pendingCommits: updates.data?.count ?? 0,
           nightlyCommit,

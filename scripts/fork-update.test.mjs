@@ -11,6 +11,7 @@ import {
   commandRunner,
   prepareUpdate,
   prepareLocalUpdate,
+  prepareFollowUpdate,
   readPreparedUpdate,
   compareLocalBuild,
   upstreamChangesSince,
@@ -219,6 +220,34 @@ NodeTest.test("never rewinds a fork main that is already past the rebase target"
   await prepareUpdate(f.config, f.run, f.report, f.tools);
   NodeAssert.equal(f.state().stage, "ready");
   NodeAssert.equal(await git(f.config.origin, "rev-parse", "main"), later);
+});
+
+NodeTest.test("installs the fork another machine published and never pushes", async (t) => {
+  const f = await fixture(t);
+  const other = NodePath.join(NodePath.dirname(f.config.repo), "other");
+  await git(NodePath.dirname(other), "clone", "--branch", "moinax", f.config.origin, other);
+  await git(other, "config", "user.name", "Test");
+  await git(other, "config", "user.email", "test@example.com");
+  // Every update rebases and force-pushes, so the new head never descends from ours.
+  await NodeFSP.writeFile(NodePath.join(other, "custom"), "other machine\n");
+  await git(other, "commit", "-q", "--amend", "-am", "rewritten elsewhere");
+  await git(other, "push", "--force", "origin", "moinax");
+  const published = await git(other, "rev-parse", "HEAD");
+  await prepareFollowUpdate(f.config, f.run, f.report, { vp: "vp" });
+  NodeAssert.equal(f.state().stage, "ready");
+  NodeAssert.equal(f.state().version, `1.0.0-moinax.${published.slice(0, 9)}`);
+  NodeAssert.equal(await git(f.config.repo, "rev-parse", "HEAD"), published);
+  NodeAssert.equal(await NodeFSP.readFile(f.config.target, "utf8"), "new app");
+  NodeAssert.ok(!f.calls.some((call) => call[0] === "git" && call[1] === "push"));
+
+  await NodeFSP.writeFile(NodePath.join(f.config.repo, "local"), "unpublished\n");
+  await git(f.config.repo, "add", "local");
+  await git(f.config.repo, "commit", "-m", "local work");
+  await NodeFSP.rm(f.config.workDir, { recursive: true });
+  await NodeAssert.rejects(
+    prepareFollowUpdate(f.config, f.run, f.report, { vp: "vp" }),
+    /has not published/,
+  );
 });
 
 NodeTest.test(

@@ -12,6 +12,7 @@ const nightly = {
 };
 const data = {
   count: 7,
+  forkHead: "b".repeat(40),
   commits: [],
   checkedAt: 1000,
   nightly,
