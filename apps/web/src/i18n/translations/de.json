@@ -23758,5 +23758,5 @@
     "). Check your connection and try refreshing."
   ],
   "6cbff1e5d6379c5e": "Auto-Update",
-  "33c514839a65d017": "Prüft alle 15 Minuten, solange die App aktiv ist. Auto-Update ist auf diesem Rechner aus, starte jedes Update daher selbst."
+  "76e7fe60d7bd34c9": "Prüft alle 15 Minuten, solange die App aktiv ist. Auto-Update ist auf diesem Rechner aus: Er installiert den Fork, den ein anderer Rechner veröffentlicht, und überlässt dir die Upstream-Updates."
 }

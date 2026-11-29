@@ -254,6 +254,7 @@ it("says what starting a run would accomplish, and stands down when it is nothin
     useForkUpdatesStore.setState({
       data: {
         count,
+        forkHead: "b".repeat(40),
         commits: [],
         checkedAt: 1,
         nightly: { tag: "v0.1.1", commit: "a".repeat(40), publishedAt: null, eligibleAt: null },
@@ -306,6 +307,7 @@ it("names the run after what it would do, and refuses it when it would fail", as
   useForkUpdatesStore.setState({
     data: {
       count: 0,
+      forkHead: "b".repeat(40),
       commits: [],
       checkedAt: 1,
       nightly: { tag: "v0.1.1", commit: "a".repeat(40), publishedAt: null, eligibleAt: null },

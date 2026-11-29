@@ -873,6 +873,51 @@ export async function prepareLocalUpdate(config, run, report, tools) {
   });
 }
 
+/**
+ * Builds the fork another machine published, for a machine with auto-update off: it never
+ * rebases, so it cannot race that machine to the push.
+ */
+export async function prepareFollowUpdate(config, run, report, tools) {
+  const git = (args, cwd = config.repo) => run("git", args, { cwd });
+  report({ stage: "fetching", message: "Fetching the published fork…" });
+  if ((await git(["symbolic-ref", "--short", "HEAD"])) !== config.branch)
+    throw new Error(`Select the ${config.branch} branch before installing the published fork.`);
+  const tracking = `refs/remotes/origin/${config.branch}`;
+  // Judged before the fetch: the publishing machine force-pushes every rebase, so the new head
+  // never descends from ours and only the previous publication can say what is ours alone.
+  const head = await git(["rev-parse", "HEAD"]);
+  await git(["merge-base", "--is-ancestor", head, tracking]).catch(() => {
+    throw new Error(
+      "This machine has fork commits it has not published. Publish or drop them before installing the published fork.",
+    );
+  });
+  await git(["fetch", "--no-tags", config.origin, `+refs/heads/${config.branch}:${tracking}`]);
+  await git(["update-ref", `refs/backups/fork-update/${NodeCrypto.randomUUID()}`, head]);
+  // --keep refuses conflicting working-file changes; never discard edits with --hard.
+  await git(["reset", "--keep", tracking]);
+  const commit = await git(["rev-parse", "HEAD"]);
+  await run(tools.vp, ["install", "--frozen-lockfile"], { cwd: config.repo });
+  const changes = await upstreamChangesSince(config, config.runningCommit, commit);
+  report({ changes, changeCount: changes.length });
+  await run("git", ["clone", "--no-local", "--no-checkout", config.repo, config.workDir]);
+  await git(["checkout", "--detach", commit], config.workDir);
+  await git(["remote", "set-url", "--push", "origin", "DISABLED"], config.workDir);
+  const { artifact, version } = await checkAndBuild(config, run, report, tools, commit);
+  const sha256 = await digest(artifact);
+  report({ stage: "installing", message: "Installing the published fork…" });
+  await installArtifact(artifact, config.target, config.backup);
+  const installed = await NodeFSP.stat(config.target);
+  report({
+    installedSize: installed.size,
+    installedMtimeMs: installed.mtimeMs,
+    stage: "ready",
+    commit,
+    version,
+    sha256,
+    message: "Published fork built and installed. Restart when you are ready.",
+  });
+}
+
 export async function installArtifact(artifact, target, backup) {
   NodeFS.mkdirSync(NodePath.dirname(target), { recursive: true });
   const pending = `${target}.pending`;
@@ -1036,7 +1081,7 @@ async function main() {
     console.log(JSON.stringify(await status(config)));
     return;
   }
-  if (action === "start" || action === "start-local") {
+  if (action === "start" || action === "start-local" || action === "start-follow") {
     if (await active()) {
       console.log(JSON.stringify(await status(config)));
       return;
@@ -1051,7 +1096,7 @@ async function main() {
     // renderer refuses to replace it automatically. Say so here too, since the
     // runner is also reachable from a terminal.
     if (
-      action === "start" &&
+      action !== "start-local" &&
       previous.preparedSource === "local" &&
       previous.preparedVersion &&
       previous.preparedVersion !== process.argv[3]
@@ -1080,7 +1125,7 @@ async function main() {
       NodePath.join(config.stateDir, "lock"),
       node,
       runner,
-      action === "start-local" ? "run-local" : "run",
+      action.replace("start", "run"),
       process.argv[3] || "",
     ]);
     console.log(JSON.stringify(await status(config)));
@@ -1159,7 +1204,8 @@ async function main() {
     console.log(JSON.stringify(await status(config)));
     return;
   }
-  if (action !== "run" && action !== "run-local") throw new Error(`Unknown action: ${action}`);
+  if (!["run", "run-local", "run-follow"].includes(action))
+    throw new Error(`Unknown action: ${action}`);
   const previous = await readPreparedUpdate(config);
   if (previous) savePreparedUpdate(config, previous);
   // An update already prepared means the file on disk was never started: the
@@ -1204,6 +1250,10 @@ async function main() {
     const run = commandRunner(NodePath.join(config.stateDir, `${runId}.log`));
     if (action === "run-local") {
       await prepareLocalUpdate({ ...config, backup, workDir }, run, report, { vp });
+      return;
+    }
+    if (action === "run-follow") {
+      await prepareFollowUpdate({ ...config, backup, workDir }, run, report, { vp });
       return;
     }
     const claude = await findTool("claude", [NodePath.join(NodeOS.homedir(), ".local/bin/claude")]);

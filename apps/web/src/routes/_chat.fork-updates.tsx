@@ -118,7 +118,8 @@ function ForkUpdatesPage() {
               ) : (
                 <T>
                   Checks every 15 minutes while the app is active. Auto-update is off on this
-                  machine, so start each update yourself.
+                  machine: it installs the fork another machine publishes and leaves upstream
+                  updates to you.
                 </T>
               )}
             </p>

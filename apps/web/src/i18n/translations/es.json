@@ -23688,5 +23688,5 @@
     "). Check your connection and try refreshing."
   ],
   "6cbff1e5d6379c5e": "Actualización automática",
-  "33c514839a65d017": "Comprueba cada 15 minutos mientras la app está activa. La actualización automática está desactivada en este equipo, así que inicia cada actualización tú mismo."
+  "76e7fe60d7bd34c9": "Comprueba cada 15 minutos mientras la app está activa. La actualización automática está desactivada en este equipo: instala el fork que publica otro equipo y te deja a ti las actualizaciones de upstream."
 }
