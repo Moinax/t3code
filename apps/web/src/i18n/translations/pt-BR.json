@@ -23311,5 +23311,7 @@
     "Could not check GitHub (",
     ["cause"],
     "). Check your connection and try refreshing."
-  ]
+  ],
+  "6cbff1e5d6379c5e": "Atualização automática",
+  "33c514839a65d017": "Verifica a cada 15 minutos enquanto o app está ativo. A atualização automática está desativada nesta máquina, então inicie cada atualização você mesmo."
 }

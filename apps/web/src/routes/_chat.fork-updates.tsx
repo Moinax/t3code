@@ -1,5 +1,11 @@
 import { ForkMaintenancePanel } from "../components/ForkMaintenancePanel";
-import { useForkMaintenance } from "../state/forkMaintenance";
+import {
+  FORK_AUTO_UPDATE_DEFAULT,
+  FORK_AUTO_UPDATE_KEY,
+  useForkMaintenance,
+} from "../state/forkMaintenance";
+import { useLocalStorage } from "../hooks/useLocalStorage";
+import * as Schema from "effect/Schema";
 import { createFileRoute } from "@tanstack/react-router";
 import { CheckIcon, ExternalLinkIcon, GitCommitHorizontalIcon, RefreshCwIcon } from "lucide-react";
 import { part, plural, T, useGT } from "gt-react";
@@ -8,6 +14,8 @@ import { WorkspacePageContainer } from "../components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { Switch } from "../components/ui/switch";
 import { SidebarInset } from "../components/ui/sidebar";
 import { isElectron } from "../env";
 import { useForkUpdates } from "../state/forkUpdates";
@@ -16,6 +24,11 @@ import { nextNightlyPhrase, upstreamCommitUrl } from "../lib/forkUpdates";
 function ForkUpdatesPage() {
   const gt = useGT();
   const { data, loading, error, refresh } = useForkUpdates();
+  const [autoUpdate, setAutoUpdate] = useLocalStorage(
+    FORK_AUTO_UPDATE_KEY,
+    FORK_AUTO_UPDATE_DEFAULT,
+    Schema.Boolean,
+  );
   const [query, setQuery] = useState("");
   const search = query.trim().toLocaleLowerCase();
   const commits =
@@ -60,7 +73,13 @@ function ForkUpdatesPage() {
                 </T>
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
+              {isElectron && (
+                <Label className="me-2">
+                  <Switch checked={autoUpdate} onCheckedChange={setAutoUpdate} />
+                  <T>Auto-update</T>
+                </Label>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -90,11 +109,18 @@ function ForkUpdatesPage() {
               {data
                 ? `${gt`Last checked ${{ time: new Date(data.checkedAt).toLocaleString() }}.`} `
                 : ""}
-              <T>
-                Checks every 15 minutes while the app is active, and prepares each new nightly on
-                its own when the checkout is clean, including over one still waiting to be restarted
-                onto.
-              </T>
+              {autoUpdate ? (
+                <T>
+                  Checks every 15 minutes while the app is active, and prepares each new nightly on
+                  its own when the checkout is clean, including over one still waiting to be
+                  restarted onto.
+                </T>
+              ) : (
+                <T>
+                  Checks every 15 minutes while the app is active. Auto-update is off on this
+                  machine, so start each update yourself.
+                </T>
+              )}
             </p>
             {data && (
               <p className="text-xs text-muted-foreground">

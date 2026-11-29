@@ -22285,5 +22285,7 @@
     "Could not check GitHub (",
     ["cause"],
     "). Check your connection and try refreshing."
-  ]
+  ],
+  "6cbff1e5d6379c5e": "自動更新",
+  "33c514839a65d017": "アプリがアクティブな間は15分ごとに確認します。このマシンでは自動更新がオフのため、更新は毎回手動で開始してください。"
 }
