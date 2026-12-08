@@ -723,6 +723,9 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       assert.deepEqual(yield* groupOf(first), group);
       assert.deepEqual(yield* groupOf(yield* launch(agent(true), "Second worker")), group);
       assert.deepEqual((yield* listed(agent(true))).group, group);
+      const apart = yield* launch(agent(true), "Unrelated bug", { unrelated: true });
+      assert.equal(yield* groupOf(apart), null);
+      assert.deepEqual(yield* groupOf(parent), group);
 
       // A retry never regroups a thread the user took out.
       yield* setGroup(first, null);

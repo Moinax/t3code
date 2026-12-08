@@ -23526,9 +23526,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
 
   const launcherToGroupWith = Effect.fnUntraced(function* ({
     launchedFrom,
+    ungrouped,
   }: Extract<OrchestrationV2Command, { readonly type: "thread.create" }>) {
     if (
       launchedFrom === undefined ||
+      ungrouped === true ||
       launchedFrom.environmentId !== undefined ||
       !(yield* serverSettings.getSettings.pipe(Effect.orDie)).threadGroupsEnabled
     )

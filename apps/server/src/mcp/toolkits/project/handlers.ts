@@ -670,6 +670,7 @@ const launchesThread = McpToolAccess.startsThreads(
           ? { delegatedFrom: input.delegatedFrom }
           : {}),
         ...(launchedFrom === undefined ? {} : { launchedFrom }),
+        ...(input.unrelated === true ? { ungrouped: true } : {}),
         ...(fromLink && input.workflowRun !== undefined ? { workflowRun: input.workflowRun } : {}),
       });
       const result = yield* (
@@ -752,7 +753,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
             runId: launched.runId,
             link: launched.link ?? null,
           });
-        if (caller === undefined || Option.isNone(forwarding))
+        if (caller === undefined || Option.isNone(forwarding) || input.unrelated === true)
           return withOutsideNext(scope, launched, environmentId);
         // The machine there refuses while its Thread groups is off, and an older one has no such tool.
         yield* SpawnGroup.groupSpawnedThread(
