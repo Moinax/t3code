@@ -571,6 +571,9 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       assert.deepEqual(yield* groupOf(first), group);
       assert.deepEqual(yield* groupOf(yield* launch(agent(true), "Second worker")), group);
       assert.deepEqual((yield* listed(agent(true))).group, group);
+      const apart = yield* launch(agent(true), "Unrelated bug", { unrelated: true });
+      assert.equal(yield* groupOf(apart), null);
+      assert.deepEqual(yield* groupOf(parent), group);
 
       // A retry groups nothing: not a thread launched while off, nor one the user took out.
       assert.equal(yield* launch(agent(true), "Launched while off", offRetry), ungrouped);
