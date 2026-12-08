@@ -647,7 +647,7 @@ const launchesThread = McpToolAccess.startsThreads(
       const run = result.projection.runs.find((run) => run.userMessageId === messageId);
       // A retry leaves the thread's group to the user. One that raced the first call only
       // shows as resumed.
-      if (caller !== undefined && !replaying && !result.resumed)
+      if (caller !== undefined && !replaying && !result.resumed && input.unrelated !== true)
         yield* SpawnGroup.groupSpawnedThread(scope, context.threads, caller.id, (group) =>
           SpawnGroup.joinSpawnGroup(context.threads, thread.id, group),
         );
@@ -695,6 +695,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
         if (
           caller === undefined ||
           Option.isNone(forwarding) ||
+          input.unrelated === true ||
           input.delegatedFrom !== undefined ||
           input.workflowRun !== undefined
         )
