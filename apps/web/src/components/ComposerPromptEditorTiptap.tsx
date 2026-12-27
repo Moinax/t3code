@@ -1,4 +1,5 @@
 import "../composer-markdown-math";
+import { ComposerDictation, syncDictation } from "./composerDictation";
 import { useNativeFileDrag } from "../useNativeFileDrag";
 import { resolveLiteralFilePath } from "@t3tools/shared/fileLinks";
 import { useAtomValue } from "@effect/atom-react";
@@ -49,6 +50,7 @@ import {
 } from "@t3tools/contracts/assistantCitations";
 import type { ComposerContextClipboardFragment } from "@t3tools/contracts/composerContextClipboard";
 import type { ServerProviderSkill } from "@t3tools/contracts/server";
+import type { SpeechStreamText } from "@t3tools/contracts/speech";
 import {
   serializeAssistantCitation,
   withAssistantCitationComment,
@@ -245,6 +247,7 @@ export interface ComposerPromptEditorProps {
   disabled: boolean;
   workspaceUnavailable?: boolean;
   placeholder: string;
+  dictationPreview?: SpeechStreamText | null;
   /** Rendered after the placeholder text, such as a key hint. */
   placeholderSuffix?: ReactNode;
   /** Set while the placeholder is an offer the user can take, and different for each offer. */
@@ -1339,6 +1342,7 @@ function createComposerExtensions(richText: boolean) {
     ComposerCitationExtension,
     ComposerContextReferenceExtension,
     ComposerChipSelectionExtension,
+    ComposerDictation,
     ComposerImeSelectAll,
     ...(richText
       ? [
@@ -2707,6 +2711,13 @@ function ComposerPromptEditorTiptapInner(
     );
   };
 
+  const dictating = Boolean(props.dictationPreview?.committed || props.dictationPreview?.tentative);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publish transient speech to the active ProseMirror view after restoring its draft
+  useLayoutEffect(() => {
+    if (appliedDraftKeyRef.current === draftKey)
+      syncDictation(editor, props.dictationPreview ?? null);
+  }, [editor, draftKey, props.dictationPreview]);
+
   useImperativeHandle(
     editorRef,
     () => ({
@@ -2908,7 +2919,10 @@ function ComposerPromptEditorTiptapInner(
               onCopyCapture={(event) => handleCopyCut(event, false)}
               onCutCapture={(event) => handleCopyCut(event, true)}
             />
-            {(isEmpty || keepsOfferSpace) && contextRecords.size === 0 && placeholder ? (
+            {(isEmpty || keepsOfferSpace) &&
+            contextRecords.size === 0 &&
+            placeholder &&
+            !dictating ? (
               <div
                 dir="auto"
                 className={cn(

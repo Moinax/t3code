@@ -930,7 +930,10 @@ const make = Effect.gen(function* () {
     // the finished recording once more the way a batch transcription would. Hints alone
     // (sent with nearly every recording) are not worth a second decode.
     const finalPass = () =>
-      streamModel.supportsStreaming && streamModel.supportsVocabulary && customWords.length > 0;
+      streamModel.supportsStreaming &&
+      !streamModel.rehears &&
+      streamModel.supportsVocabulary &&
+      customWords.length > 0;
     const finalVadPath = finalPass()
       ? yield* silenceModelPath(streamModel, options, false)
       : undefined;
@@ -954,7 +957,10 @@ const make = Effect.gen(function* () {
         ...(vocabulary ? { vocabulary } : {}),
       };
       await streamModel.begin(nativeOptions, options.speechSilenceFiltering, vadPath);
-      correct = makeSpeechTextCorrector(vocabulary ? [] : customWords, options.speechCustomWords);
+      // Live rehearing already has the phrase's context. Matching by sound as well would rewrite
+      // everyday words, such as "like" for the term "lakh", so only listed spellings change.
+      const bySound = vocabulary || streamModel.rehears ? [] : customWords;
+      correct = makeSpeechTextCorrector(bySound, options.speechCustomWords);
       started = true;
     };
     // Audio already fed is kept only for the final pass or while a CPU restart is still possible.

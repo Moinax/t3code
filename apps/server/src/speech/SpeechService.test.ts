@@ -33,6 +33,7 @@ const makeHarness = (initialModelId = PRIMARY_MODEL_ID) => {
     backend: "Vulkan0",
     supportsStreaming: true,
     supportsLongForm: false,
+    rehears: false,
     supportsTranslation: true,
     supportsVocabulary: false,
     languages: ["en", "fr"] as string[],
@@ -553,6 +554,25 @@ it.effect("a streamed dictation honors dictionary terms the streaming decoder ig
     });
     yield* stream.feed(pcm());
     expect(yield* stream.finish).toContain("DeepSeek for implementation");
+  }).pipe(Effect.scoped, Effect.provide(layer));
+});
+
+it.effect("live rehearing corrects listed spellings and leaves words that only sound alike", () => {
+  const { native, layer } = makeHarness();
+  return Effect.gen(function* () {
+    const speech = yield* SpeechService.SpeechService;
+    native.rehears = true;
+    native.finish.mockResolvedValueOnce("I like how Stranny just put it on a list.");
+    const stream = yield* speech.startStream({
+      ...DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
+      speechCustomWords: [
+        { term: "lakh", aliases: [] },
+        { term: "poteto", aliases: [] },
+        { term: "Stani", aliases: ["Stranny"] },
+      ],
+    });
+    yield* stream.feed(pcm());
+    expect(yield* stream.finish).toBe("I like how Stani just put it on a list.");
   }).pipe(Effect.scoped, Effect.provide(layer));
 });
 
